@@ -45,7 +45,7 @@ class MediationsCreationTest < ApplicationSystemTestCase
     click_button "Request Negotiation"
 
     assert_current_path new_landlord_intake_question_path
-    assert_selector "h1", text: "Start Your Intake Questions"
+    assert_selector "h1", text: "Tell Us About Your Dispute"
 
     fill_in_landlord_intake
 
@@ -62,7 +62,7 @@ class MediationsCreationTest < ApplicationSystemTestCase
     click_button "Request Negotiation"
 
     assert_current_path new_intake_question_path
-    assert_selector "h1", text: "Start Your Intake Questions"
+    assert_selector "h1", text: "Tell Us About Your Dispute"
 
     fill_in_tenant_intake
 
@@ -95,34 +95,129 @@ class MediationsCreationTest < ApplicationSystemTestCase
     check reason_id
   end
 
-  # Selenium's `fill_in` types into the locale-segmented native date widget,
-  # which doesn't reliably land on the ISO value the form submits. Setting
-  # the value directly avoids that flakiness.
-  def set_date_field(id, date)
-    execute_script("document.getElementById(#{id.to_json}).value = #{date.iso8601.to_json}")
-  end
-
   def fill_in_tenant_intake
-    check_reason "reason_failure_to_pay_rent"
-    fill_in "intake_question_DescribeCause", with: "Lost job hours and fell behind on rent."
-    select "Pay Missed Rent", from: "intake_question_BestOption"
-    choose "intake_question_Section8_false"
-    fill_in "intake_question_MoneyOwed", with: "1000"
-    choose "total_cost_no"
-    fill_in "monthly_rent_field", with: "900"
-    set_date_field "intake_question_DateDue", Date.today
-    fill_in "intake_question_PayableToday", with: "300"
+    assert_button "Submit", disabled: false
+    assert_no_selector '[data-intake-survey-target="status"]'
+    assert_no_selector "#survey_monthly_rent"
+    choose "survey_money_no"
+    click_button "Submit"
+    assert_current_path new_intake_question_path
+    assert_selector ".reason-multiselect[open]"
+    find(".reason-multiselect__toggle").click
+    find(".reason-multiselect__toggle").send_keys(:enter)
+    assert_field "reason_past_due_rent_or_an_upcoming_late_payment"
+    assert_selector ".reason-scroll-hint", visible: :all do |hint|
+      hint.style("opacity").fetch("opacity").to_f > 0
+    end
+    find("#reason_past_due_rent_or_an_upcoming_late_payment").send_keys(:escape)
+    assert_no_selector ".reason-multiselect[open]"
+    check_reason "reason_past_due_rent_or_an_upcoming_late_payment"
+    fill_in "survey_narrative_value", with: "Lost job hours and fell behind on rent."
+    check "survey_outcomes_stay_in_my_home"
+    check "survey_outcomes_something_else"
+    assert_selector ".intake-question-card #survey_outcomes + #survey_other_outcome"
+    fill_in "survey_other_outcome_value", with: "Correct the rent ledger"
+
+    choose "survey_money_yes"
+    choose "survey_disagreement_yes"
+    choose "survey_escrow_yes"
+    assert_visible_intake_questions %w[issues narrative outcomes other_outcome money housing_assistance
+      monthly_rent regular_rent_due past_due_rent rental_periods disagreement disagreement_details
+      escrow escrow_details payment_amount]
+    assert_intake_cards_contain_labels
+    original_size = page.current_window.size
+    begin
+      page.current_window.resize_to(390, 844)
+      assert_operator page.evaluate_script("window.innerWidth"), :<=, 480
+      assert_intake_cards_contain_labels
+    ensure
+      page.current_window.resize_to(*original_size)
+    end
+
+    find(".reason-multiselect__toggle").click
+    uncheck "reason_past_due_rent_or_an_upcoming_late_payment"
+    assert_no_selector "#survey_monthly_rent"
+    assert_selector "#survey_payment_amount"
+    check "reason_disagreement_about_rent_fees_or_payments"
+    assert_selector "#survey_monthly_rent"
+    choose "survey_disagreement_no"
+    choose "survey_escrow_i_m_not_sure"
+    assert_no_selector "#survey_disagreement_details"
+    assert_no_selector "#survey_escrow_details"
+
+    choose "survey_money_i_m_not_sure"
+    assert_selector "#survey_possible_money"
+    assert_no_selector "#survey_monthly_rent"
+    assert_no_selector "#survey_payment_amount"
+    choose "survey_money_no"
+    assert_no_selector "#survey_possible_money"
+    assert_visible_intake_questions %w[issues narrative outcomes other_outcome money]
     click_button "Submit"
   end
 
   def fill_in_landlord_intake
-    check_reason "reason_failure_to_pay_rent"
-    fill_in "landlord_intake_question_LandlordDescribeCause", with: "Tenant has not paid for two months."
-    select "Receive Payment", from: "landlord_intake_question_DesiredOutcome"
-    fill_in "landlord_intake_question_AmountClaimed", with: "2000"
-    set_date_field "landlord_intake_question_DateDue", Date.today
-    choose "landlord_intake_question_AcceptPaymentPlan_false"
+    check_reason "reason_property_damage"
+    fill_in "survey_narrative_value", with: "The door needs repair."
+    check "survey_outcomes_receive_payment"
+
+    assert_no_selector "#survey_approver"
+    choose "survey_signing_authority_i_m_not_sure"
+    assert_selector "#survey_approver"
+    choose "survey_signing_authority_i_need_someone_else_s_approval"
+    fill_in "survey_approver_value", with: "Jo, property owner"
+
+    choose "survey_money_yes"
+    assert_selector "#survey_amount_discussed"
+    assert_no_selector "#survey_monthly_rent"
     click_button "Submit"
+    assert_current_path new_landlord_intake_question_path
+    check "survey_payment_categories_rent"
+    check "survey_payment_categories_other"
+    assert_selector ".intake-question-card #survey_payment_categories + #survey_other_payment"
+    uncheck "survey_payment_categories_other"
+    choose "survey_disagreement_yes"
+    choose "survey_escrow_yes"
+    assert_visible_intake_questions %w[issues narrative outcomes signing_authority approver money payment_categories
+      amount_discussed amount_details housing_assistance monthly_rent regular_rent_due past_due_rent rental_periods
+      disagreement disagreement_details escrow escrow_details payment_plan payment_arrangements]
+    assert_intake_cards_contain_labels
+    check "survey_monthly_rent_unsure"
+    assert_field "survey_monthly_rent_value", disabled: true
+
+    uncheck "survey_payment_categories_rent"
+    assert_no_selector "#survey_monthly_rent"
+    assert_no_selector "#survey_escrow_details"
+    choose "survey_money_i_m_not_sure"
+    assert_selector "#survey_possible_money"
+    assert_no_selector "#survey_payment_plan"
+    choose "survey_money_no"
+    assert_no_selector "#survey_possible_money"
+    assert_no_selector "#survey_payment_categories"
+    choose "survey_money_yes"
+    check "survey_payment_categories_repair_costs_or_property_damage"
+    fill_in "survey_amount_discussed_value", with: "100"
+    choose "survey_payment_plan_it_depends"
+    click_button "Submit"
+  end
+
+  def assert_visible_intake_questions(keys)
+    assert_equal keys, all("fieldset.intake-question").map { |question| question["data-key"] }
+  end
+
+  def assert_intake_cards_contain_labels
+    outside = page.evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll(".intake-question-label"))
+        .filter(label => label.getClientRects().length)
+        .filter(label => {
+          const title = label.getBoundingClientRect()
+          const card = label.closest(".intake-question-card").getBoundingClientRect()
+          return title.top <= card.top || title.bottom >= card.bottom ||
+            title.left < card.left || title.right > card.right ||
+            card.left < 0 || card.right > document.documentElement.clientWidth
+        })
+        .map(label => label.id)
+    JS
+    assert_empty outside
   end
 
   def sign_in_as(user)

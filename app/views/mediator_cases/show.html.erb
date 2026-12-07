@@ -117,45 +117,49 @@
                 <div class="screening-section">
                   <h3>Intake Responses</h3>
                   <div class="screening-grid">
-                    <div class="screening-item">
-                      <span class="q-label">Reason for Mediation</span>
-                      <span class="q-value"><%= liq.reasons.join(", ") %></span>
-                    </div>
-                    <% unless liq.unknown_only? %>
-                      <% if liq.LandlordDescribeCause.present? %>
-                        <div class="screening-item">
-                          <span class="q-label">Describe the Cause</span>
-                          <span class="q-value"><%= liq.LandlordDescribeCause %></span>
-                        </div>
-                      <% end %>
-                      <% if liq.DesiredOutcome.present? %>
-                        <div class="screening-item">
-                          <span class="q-label">Desired Outcome</span>
-                          <span class="q-value"><%= liq.DesiredOutcome %></span>
-                        </div>
-                      <% end %>
-                      <% if liq.AmountClaimed.present? %>
-                        <div class="screening-item">
-                          <span class="q-label">Amount Claimed</span>
-                          <span class="q-value"><%= number_to_currency(liq.AmountClaimed) %></span>
-                        </div>
-                      <% end %>
-                      <% if liq.MonthlyRent.present? %>
-                        <div class="screening-item">
-                          <span class="q-label">Monthly Rent</span>
-                          <span class="q-value"><%= number_to_currency(liq.MonthlyRent) %></span>
-                        </div>
-                      <% end %>
-                      <% if liq.DateDue.present? %>
-                        <div class="screening-item">
-                          <span class="q-label">Rent Due</span>
-                          <span class="q-value"><%= liq.DateDue.strftime("%B %d, %Y") %></span>
-                        </div>
-                      <% end %>
+                    <% if liq.updated_survey? %>
+                      <%= render "shared/intake/answers", intake: liq, row_class: "screening-item", label_class: "q-label", value_class: "q-value" %>
+                    <% else %>
                       <div class="screening-item">
-                        <span class="q-label">Accepts Payment Plan</span>
-                        <span class="q-value"><%= liq.AcceptPaymentPlan? ? "Yes" : "No" %></span>
+                        <span class="q-label">Reason for Mediation</span>
+                        <span class="q-value"><%= liq.reasons.join(", ") %></span>
                       </div>
+                      <% unless liq.unknown_only? %>
+                        <% if liq.LandlordDescribeCause.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Describe the Cause</span>
+                            <span class="q-value"><%= liq.LandlordDescribeCause %></span>
+                          </div>
+                        <% end %>
+                        <% if liq.DesiredOutcome.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Desired Outcome</span>
+                            <span class="q-value"><%= liq.DesiredOutcome %></span>
+                          </div>
+                        <% end %>
+                        <% if liq.AmountClaimed.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Amount Claimed</span>
+                            <span class="q-value"><%= number_to_currency(liq.AmountClaimed) %></span>
+                          </div>
+                        <% end %>
+                        <% if liq.MonthlyRent.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Monthly Rent</span>
+                            <span class="q-value"><%= number_to_currency(liq.MonthlyRent) %></span>
+                          </div>
+                        <% end %>
+                        <% if liq.DateDue.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Rent Due</span>
+                            <span class="q-value"><%= liq.DateDue.strftime("%B %d, %Y") %></span>
+                          </div>
+                        <% end %>
+                        <div class="screening-item">
+                          <span class="q-label">Accepts Payment Plan</span>
+                          <span class="q-value"><%= liq.AcceptPaymentPlan? ? "Yes" : "No" %></span>
+                        </div>
+                      <% end %>
                     <% end %>
                   </div>
                 </div>
@@ -258,50 +262,54 @@
                 <div class="screening-section">
                   <h3>Intake Responses</h3>
                   <div class="screening-grid">
-                    <div class="screening-item">
-                      <span class="q-label">Reason for Mediation</span>
-                      <span class="q-value"><%= iq.reasons.join(", ") %></span>
-                    </div>
-                    <% unless iq.unknown_only? %>
-                      <% if iq.DescribeCause.present? %>
-                        <div class="screening-item">
-                          <span class="q-label">Describe the Cause</span>
-                          <span class="q-value"><%= iq.DescribeCause %></span>
-                        </div>
-                      <% end %>
-                      <% if iq.BestOption.present? %>
-                        <div class="screening-item">
-                          <span class="q-label">Best Option</span>
-                          <span class="q-value"><%= iq.BestOption %></span>
-                        </div>
-                      <% end %>
+                    <% if iq.updated_survey? %>
+                      <%= render "shared/intake/answers", intake: iq, row_class: "screening-item", label_class: "q-label", value_class: "q-value" %>
+                    <% else %>
                       <div class="screening-item">
-                        <span class="q-label">Uses Section 8?</span>
-                        <span class="q-value"><%= iq.Section8? ? "Yes" : "No" %></span>
+                        <span class="q-label">Reason for Mediation</span>
+                        <span class="q-value"><%= iq.reasons.join(", ") %></span>
                       </div>
-                      <% if iq.MoneyOwed.present? %>
+                      <% unless iq.unknown_only? %>
+                        <% if iq.DescribeCause.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Describe the Cause</span>
+                            <span class="q-value"><%= iq.DescribeCause %></span>
+                          </div>
+                        <% end %>
+                        <% if iq.BestOption.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Best Option</span>
+                            <span class="q-value"><%= iq.BestOption %></span>
+                          </div>
+                        <% end %>
                         <div class="screening-item">
-                          <span class="q-label">Money Owed</span>
-                          <span class="q-value"><%= number_to_currency(iq.MoneyOwed) %></span>
+                          <span class="q-label">Uses Section 8?</span>
+                          <span class="q-value"><%= iq.Section8? ? "Yes" : "No" %></span>
                         </div>
-                      <% end %>
-                      <% if iq.MonthlyRent.present? %>
-                        <div class="screening-item">
-                          <span class="q-label">Monthly Rent</span>
-                          <span class="q-value"><%= number_to_currency(iq.MonthlyRent) %></span>
-                        </div>
-                      <% end %>
-                      <% if iq.DateDue.present? %>
-                        <div class="screening-item">
-                          <span class="q-label">Rent Due</span>
-                          <span class="q-value"><%= iq.DateDue.strftime("%B %d, %Y") %></span>
-                        </div>
-                      <% end %>
-                      <% if iq.PayableToday.present? %>
-                        <div class="screening-item">
-                          <span class="q-label">Payable Today</span>
-                          <span class="q-value"><%= number_to_currency(iq.PayableToday) %></span>
-                        </div>
+                        <% if iq.MoneyOwed.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Money Owed</span>
+                            <span class="q-value"><%= number_to_currency(iq.MoneyOwed) %></span>
+                          </div>
+                        <% end %>
+                        <% if iq.MonthlyRent.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Monthly Rent</span>
+                            <span class="q-value"><%= number_to_currency(iq.MonthlyRent) %></span>
+                          </div>
+                        <% end %>
+                        <% if iq.DateDue.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Rent Due</span>
+                            <span class="q-value"><%= iq.DateDue.strftime("%B %d, %Y") %></span>
+                          </div>
+                        <% end %>
+                        <% if iq.PayableToday.present? %>
+                          <div class="screening-item">
+                            <span class="q-label">Payable Today</span>
+                            <span class="q-value"><%= number_to_currency(iq.PayableToday) %></span>
+                          </div>
+                        <% end %>
                       <% end %>
                     <% end %>
                   </div>

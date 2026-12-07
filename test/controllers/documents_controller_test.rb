@@ -500,6 +500,49 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", generate_filled_template_path, count: 0
   end
 
+  test "updated intake preview offers both existing editors without deriving agreement terms" do
+    log_in_as(@tenant)
+    intake = IntakeQuestion.create!(UserID: @tenant.UserID, survey_answers: {
+      "issues" => [ "Past-due rent or an upcoming late payment" ],
+      "outcomes" => [ "Arrange a move-out", "Discuss a payment plan" ],
+      "money" => "Yes",
+      "past_due_rent" => "1492"
+    })
+    @mediation.update!(IntakeID: intake.IntakeID)
+    conversation_id = @mediation.ConversationID
+
+    get intake_template_view_path(conversation_id: conversation_id)
+    assert_response :success
+    editor_paths = [MoveOutTerms::TEMPLATE, "b"].map do |template|
+      template_intake_path(template: template, conversation_id: conversation_id,
+        return_to: message_path(conversation_id))
+    end
+    editor_paths.each { |path| assert_select "a[href=?]", path }
+    assert_select "form[action=?]", generate_filled_template_path, count: 0
+    assert_nil intake.reload.BestOption
+    assert_nil intake.MoneyOwed
+
+    editor_paths.each do |path|
+      get path
+      assert_response :success
+      assert_not_includes response.body, "1492.00"
+    end
+  end
+
+  test "historical pay and stay preview retains the stored balance and schedule" do
+    log_in_as(@tenant)
+    intake = IntakeQuestion.create!(UserID: @tenant.UserID, Reason: "Failure to Pay Rent",
+      BestOption: "Pay Missed Rent", Section8: false, TotalCostOrMonthly: true, MoneyOwed: 1000, PayableToday: 0)
+    @mediation.update!(IntakeID: intake.IntakeID)
+
+    get intake_template_view_path(conversation_id: @mediation.ConversationID)
+
+    assert_response :success
+    assert_select ".preview-panel iframe", count: 1
+    assert_select 'input[name="amount1"][value="200.00"]'
+    assert_select 'input[name="amount5"][value="200.00"]'
+  end
+
   test "legacy Template A preview renders the revised agreement" do
     log_in_as(@tenant)
     get template_preview_path(template: "a")

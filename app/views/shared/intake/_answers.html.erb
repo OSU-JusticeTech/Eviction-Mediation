@@ -1,0 +1,20 @@
+<% answers = intake.survey_answers %>
+<% intake.survey_questions.each do |question| %>
+  <% next if local_assigns[:question_keys] && !question_keys.include?(question.key) %>
+  <% value = answers[question.key.to_s]
+     date = answers[question.date_key]
+     unsure = answers[question.unsure_key] == "1"
+     next unless question.visible?(answers) && (value.present? || unsure || date.present?)
+
+     response = if unsure
+       IntakeSurvey::UNSURE
+     elsif question.kind == :money
+       [(number_to_currency(value) if value.present?), date].compact.join(" · ")
+     else
+       Array(value).join(", ")
+     end %>
+  <div class="<%= row_class %>">
+    <span class="<%= label_class %>"><%= question.label %></span>
+    <span class="<%= value_class %>"><%= response %></span>
+  </div>
+<% end %>

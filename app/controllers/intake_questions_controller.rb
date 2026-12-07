@@ -8,32 +8,25 @@ class IntakeQuestionsController < ApplicationController
     def new
       @intake_question = IntakeQuestion.new
 
-      if pre_request_mode?
-        @show_unknown = false
-        return
-      end
+      return if pre_request_mode?
 
       session.delete(:pending_mediation_request)
       mediation = tenant_intake_mediation
 
       if mediation.nil?
         redirect_to messages_path, alert: "We couldn't find a negotiation awaiting your intake."
-        return
       end
-
-      @show_unknown = mediation.requested_by == "Landlord"
     end
 
     def create
-      section8 = ActiveModel::Type::Boolean.new.cast(params[:intake_question][:Section8])
-      total_cost_or_monthly = ActiveModel::Type::Boolean.new.cast(params[:intake_question][:TotalCostOrMonthly])
+      @intake_question = IntakeQuestion.new(UserID: @user.UserID)
+      submitted = params[:intake_question]
+      unless submitted.is_a?(ActionController::Parameters) && submitted.key?(:survey_answers)
+        flash.now[:alert] = "The intake questions have been updated. Please complete the form below."
+        return render :new, status: :unprocessable_entity
+      end
 
-      @intake_question = IntakeQuestion.new(intake_question_params)
-      @intake_question.UserID = @user.UserID
-      @intake_question.Section8 = section8
-      @intake_question.TotalCostOrMonthly = total_cost_or_monthly
-      @intake_question.reasons = params.dig(:intake_question, :Reason)
-      Rails.logger.debug params[:intake_question]
+      @intake_question.survey_answers = IntakeSurvey.permit_answers(submitted, @intake_question.survey_questions)
 
       if pre_request_mode?
         create_pre_request
@@ -68,13 +61,6 @@ class IntakeQuestionsController < ApplicationController
     end
 
     def create_pre_request
-      if @intake_question.reasons == [ "Unknown" ]
-        @show_unknown = false
-        flash.now[:alert] = "Please describe your situation before requesting a negotiation."
-        render :new, status: :unprocessable_entity
-        return
-      end
-
       target_email = session[:pending_mediation_request]["target_email"]
 
       mediation = ActiveRecord::Base.transaction do
@@ -96,7 +82,6 @@ class IntakeQuestionsController < ApplicationController
         redirect_to new_mediation_path, alert: "No landlord account found with that email."
       end
     rescue ActiveRecord::RecordInvalid
-      @show_unknown = false
       render :new, status: :unprocessable_entity
     end
 
@@ -115,21 +100,10 @@ class IntakeQuestionsController < ApplicationController
     end
 
     # The specific mediation this tenant is completing intake for. Scoping by the
-    # conversation (rather than grabbing any intake-less mediation) ensures we read
-    # the correct `requested_by` when the tenant has more than one pending intake.
+    # conversation preserves the selected case when the tenant has multiple pending intakes.
     def tenant_intake_mediation
         scope = PrimaryMessageGroup.where(TenantID: @user.UserID, deleted_at: nil, IntakeID: nil)
         scope = scope.where(ConversationID: @conversation_id) if @conversation_id.present?
         scope.first
-    end
-
-    def intake_question_params
-      # :Reason is handled separately via the #reasons= setter (it arrives as an
-      # array of selected reasons), so it is intentionally not permitted here.
-      params.require(:intake_question).permit(
-        :DescribeCause, :BestOption, :Section8,
-        :MoneyOwed, :TotalCostOrMonthly, :MonthlyRent,
-        :DateDue, :PayableToday, :conversation_id
-      )
     end
 end

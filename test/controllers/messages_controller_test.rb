@@ -59,6 +59,60 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Mediation Summary"
   end
 
+  test "ended case summary preserves shared intake details and limits new sensitive answers" do
+    activate_mediation(@mediation)
+    @mediation.intake_question.update!(survey_answers: {
+      "issues" => [ "Past-due rent or an upcoming late payment" ],
+      "narrative" => "The heater stopped working",
+      "outcomes" => [ "Stay in my home" ],
+      "money" => "Yes",
+      "monthly_rent" => "825",
+      "escrow" => "Yes",
+      "escrow_details" => "Private escrow reference",
+      "payment_amount" => "0",
+      "payment_amount_date" => "2026-12-12"
+    })
+    @mediation.update!(deleted_at: Time.current)
+
+    log_in_as(@landlord)
+    get mediation_summary_path(@mediation.ConversationID)
+
+    assert_response :success
+    assert_select ".info-row .value", text: "The heater stopped working"
+    assert_select ".info-row .value", text: "$825.00"
+    assert_select ".info-row .value", text: "Receive Payment"
+    assert_not_includes response.body, "Private escrow reference"
+    assert_not_includes response.body, "2026-12-12"
+    assert_select ".info-row .label", text: "Receives Section 8", count: 0
+
+    @mediation.landlord_intake_question.update!(survey_answers: {
+      "issues" => [ "Property damage" ],
+      "narrative" => "The door needs repair",
+      "money" => "No",
+      "signing_authority" => "I need someone else’s approval",
+      "approver" => "Private approver name"
+    })
+
+    log_in_as(@tenant)
+    get mediation_summary_path(@mediation.ConversationID)
+    assert_response :success
+    assert_select ".info-row .value", text: "The door needs repair"
+    assert_not_includes response.body, "Private approver name"
+
+    [users(:mediator1), users(:admin1)].each do |user|
+      log_in_as(user)
+      get mediation_summary_path(@mediation.ConversationID)
+      assert_response :success
+      assert_select ".info-row .value", text: "Private escrow reference"
+      assert_select ".info-row .value", text: "$0.00 · 2026-12-12"
+      assert_select ".info-row .value", text: "Private approver name"
+    end
+
+    log_in_as(users(:mediator2))
+    get mediation_summary_path(@mediation.ConversationID)
+    assert_response :forbidden
+  end
+
   test "should redirect active mediation summary" do
     log_in_as(@tenant)
     get mediation_summary_path(@mediation.ConversationID)

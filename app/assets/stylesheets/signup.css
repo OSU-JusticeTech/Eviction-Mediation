@@ -174,7 +174,7 @@
     transition: transform 0.2s ease;
 }
 
-.reason-multiselect.open .reason-toggle-caret {
+.reason-multiselect[open] .reason-toggle-caret {
     transform: rotate(-180deg);
 }
 
@@ -194,11 +194,7 @@
 /* Dropdown panel holding the checkboxes */
 .reason-multiselect__panel {
     display: none;
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 0;
-    right: 0;
-    z-index: 20;
+    margin-top: 4px;
     max-height: 260px;
     overflow-y: auto;
     background: #ffffff;
@@ -208,7 +204,7 @@
     padding: 6px;
 }
 
-.reason-multiselect.open .reason-multiselect__panel {
+.reason-multiselect[open] .reason-multiselect__panel {
     display: block;
 }
 
@@ -231,7 +227,7 @@
     font-size: 0.85rem;
 }
 
-.reason-checkbox-option {
+.intake-question .reason-checkbox-option {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -850,4 +846,60 @@ select.signup-input {
     .signup-card.intake-card h1 {
         font-size: 20px;
     }
+}
+
+/* Native controls for the intake question cards and reason disclosure. */
+.intake-question-card:has(> .intake-question:first-child[hidden]) {
+    display: none;
+}
+
+.intake-question {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-inline-size: 0;
+    box-sizing: border-box;
+}
+
+.intake-question + .intake-question {
+    margin-top: 12px;
+}
+
+.intake-question .intake-question-label {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #102a4d;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.intake-question .form-control {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.intake-question .intake-currency-input,
+.intake-question .intake-answer-option {
+    display: flex;
+    gap: 8px;
+}
+
+.intake-question .intake-currency-input {
+    align-items: center;
+}
+
+.intake-question .intake-answer-option {
+    align-items: baseline;
+    margin: 8px 0;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.intake-question .intake-answer-option input {
+    flex: none;
+}
+
+.signup-card.intake-card .intake-question .intake-answer-error {
+    color: #a61b1b;
 }
