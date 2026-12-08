@@ -1,0 +1,44 @@
+<% content_for :body_class, "intake-page" %>
+
+<div class="signup-container">
+  <div class="signup-card intake-card" style="max-width: 820px;">
+    <h1>Tell Us About Your Dispute</h1>
+    <h2><%= introduction %></h2>
+
+    <%= form_with(model: intake, url: url, local: true,
+        data: { turbo: false, controller: "intake-survey", action: "change->intake-survey#refresh submit->intake-survey#validate" }) do |form| %>
+      <% scope = "#{form.object_name}[survey_answers]" %>
+      <% if intake.errors.any? || flash.now[:alert].present? %>
+        <div class="form-section" role="alert">
+          <p>Please review the answers below.</p>
+          <%= flash.now[:alert] %>
+          <ul>
+            <% intake.errors.each do |error| %>
+              <% question = intake.survey_questions.find { |item| item.key == error.attribute || item.date_key == error.attribute.to_s } %>
+              <% if question %>
+                <li><%= link_to question.label, "#survey_#{question.key}" %> <%= error.message %>.</li>
+              <% else %>
+                <li><%= error.full_message %></li>
+              <% end %>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <% inline_explanations = %i[other_outcome other_payment] %>
+      <% intake.survey_questions.slice_when { |_, next_question| !inline_explanations.include?(next_question.key) }.each do |questions| %>
+        <div class="form-section intake-question-card">
+          <% questions.each do |question| %>
+            <%= render "shared/intake/question", question: question, scope: scope,
+                answers: intake.survey_answers || {}, tenant: tenant, errors: intake.errors %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <div class="form-footer">
+        <p role="status" data-intake-survey-target="status">If Submit stays disabled, reload the page to load the intake questions.</p>
+        <%= form.submit "Submit", class: "signup-btn", disabled: true, data: { intake_survey_target: "submit" } %>
+      </div>
+    <% end %>
+  </div>
+</div>

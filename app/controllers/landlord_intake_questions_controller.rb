@@ -9,30 +9,26 @@ class LandlordIntakeQuestionsController < ApplicationController
     @conversation_id = params[:conversation_id]
     @landlord_intake_question = LandlordIntakeQuestion.new
 
-    if pre_request_mode?
-      @show_unknown = false
-      return
-    end
+    return if pre_request_mode?
 
     session.delete(:pending_mediation_request)
     mediation = landlord_intake_mediation
 
     if mediation.nil?
       redirect_to messages_path, alert: "We couldn't find a negotiation awaiting your intake."
-      return
     end
-
-    @show_unknown = mediation.requested_by == "Tenant"
   end
 
   def create
     @conversation_id = params[:conversation_id]
-    accept_payment_plan = ActiveModel::Type::Boolean.new.cast(params[:landlord_intake_question][:AcceptPaymentPlan])
+    @landlord_intake_question = LandlordIntakeQuestion.new(UserID: @user.UserID)
+    submitted = params[:landlord_intake_question]
+    unless submitted.is_a?(ActionController::Parameters) && submitted.key?(:survey_answers)
+      flash.now[:alert] = "The intake questions have been updated. Please complete the form below."
+      return render :new, status: :unprocessable_entity
+    end
 
-    @landlord_intake_question = LandlordIntakeQuestion.new(landlord_intake_question_params)
-    @landlord_intake_question.UserID = @user.UserID
-    @landlord_intake_question.AcceptPaymentPlan = accept_payment_plan
-    @landlord_intake_question.reasons = params.dig(:landlord_intake_question, :Reason)
+    @landlord_intake_question.survey_answers = IntakeSurvey.permit_answers(submitted, @landlord_intake_question.survey_questions)
 
     if pre_request_mode?
       create_pre_request
@@ -67,13 +63,6 @@ class LandlordIntakeQuestionsController < ApplicationController
   end
 
   def create_pre_request
-    if @landlord_intake_question.reasons == [ "Unknown" ]
-      @show_unknown = false
-      flash.now[:alert] = "Please describe your situation before requesting a negotiation."
-      render :new, status: :unprocessable_entity
-      return
-    end
-
     target_email = session[:pending_mediation_request]["target_email"]
 
     mediation = ActiveRecord::Base.transaction do
@@ -95,7 +84,6 @@ class LandlordIntakeQuestionsController < ApplicationController
       redirect_to new_mediation_path, alert: "No tenant account found with that email."
     end
   rescue ActiveRecord::RecordInvalid
-    @show_unknown = false
     render :new, status: :unprocessable_entity
   end
 
@@ -115,16 +103,8 @@ class LandlordIntakeQuestionsController < ApplicationController
     end
   end
 
-  def landlord_intake_question_params
-    params.require(:landlord_intake_question).permit(
-      :LandlordDescribeCause, :DesiredOutcome, :AcceptPaymentPlan,
-      :AmountClaimed, :MonthlyRent, :DateDue
-    )
-  end
-
   # The specific mediation this landlord is completing intake for. Scoping by the
-  # conversation (rather than grabbing any intake-less mediation) ensures we read
-  # the correct `requested_by` when the landlord has more than one pending intake.
+  # conversation preserves the selected case when the landlord has multiple pending intakes.
   def landlord_intake_mediation
     scope = PrimaryMessageGroup.where(LandlordID: @user.UserID, deleted_at: nil, LandlordIntakeID: nil)
     scope = scope.where(ConversationID: @conversation_id) if @conversation_id.present?

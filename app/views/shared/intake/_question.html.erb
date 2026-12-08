@@ -1,0 +1,102 @@
+<% key = question.key.to_s
+   id = "survey_#{key}"
+   name = "#{scope}[#{key}]"
+   value = answers[key]
+   visible = question.visible?(answers)
+   unsure = answers[question.unsure_key] == "1"
+   legal_help = tenant && question.key == :housing_assistance
+   descriptions = []
+   descriptions << "#{id}_help" if question.help || legal_help
+   descriptions << "#{id}_error" if errors[key].any? || errors[question.date_key].any?
+   described_by = descriptions.join(" ").presence %>
+
+<%= tag.fieldset class: "intake-question", id: id, tabindex: -1, hidden: !visible, disabled: !visible,
+    aria: { labelledby: "#{id}_label", describedby: described_by },
+    data: { intake_survey_target: "question", key: key, show_if: question.show_if.to_json,
+            required_choices: question.required && %i[issues checkboxes].include?(question.kind) } do %>
+  <h3 class="intake-question-label" id="<%= id %>_label"><%= question.label %></h3>
+
+  <% if question.help %>
+    <p id="<%= id %>_help"><%= question.help %></p>
+  <% elsif legal_help %>
+    <p id="<%= id %>_help">
+      If you are in Section 8 Housing, you may qualify for Legal Aid Resources. You are encouraged to
+      <%= link_to "contact Legal Aid", "https://oslsaoi.legalserver.org/modules/matter/extern_intake.php?pid=129&h=daa817&", target: "_blank", rel: "noopener" %>.
+    </p>
+  <% end %>
+
+  <% if errors[key].any? || errors[question.date_key].any? %>
+    <p id="<%= id %>_error" class="intake-answer-error"><%= (errors[key] + errors[question.date_key]).map(&:capitalize).join(". ") %>.</p>
+  <% end %>
+
+  <% case question.kind
+     when :issues %>
+    <details class="custom-select-wrapper reason-multiselect <%= "is-empty" if value.blank? %>"
+        data-intake-survey-target="issues" data-action="keydown.esc->intake-survey#closeIssues click@document->intake-survey#closeOutside toggle->intake-survey#updateScrollHint">
+      <summary class="form-control reason-multiselect__toggle">
+        <span class="reason-multiselect__label"><%= Array(value).presence&.join(", ") || "Select reason(s)" %></span>
+        <i class="fas fa-chevron-down reason-toggle-caret" aria-hidden="true"></i>
+      </summary>
+      <div class="reason-multiselect__panel" data-action="scroll->intake-survey#updateScrollHint">
+        <% question.options.each do |choice| %>
+          <%= label_tag "reason_#{choice.parameterize.underscore}", class: "reason-checkbox-option" do %>
+            <%= check_box_tag "#{name}[]", choice, Array(value).include?(choice), id: "reason_#{choice.parameterize.underscore}" %>
+            <span><%= choice %></span>
+          <% end %>
+        <% end %>
+        <div class="reason-scroll-hint" aria-hidden="true">
+          <i class="fas fa-angle-down"></i>
+        </div>
+      </div>
+    </details>
+  <% when :checkboxes, :radio %>
+    <% question.options.each do |choice| %>
+      <% option_id = "#{id}_#{choice.parameterize.underscore}" %>
+      <%= label_tag option_id, class: "intake-answer-option" do %>
+        <% if question.kind == :checkboxes %>
+          <%= check_box_tag "#{name}[]", choice, Array(value).include?(choice), id: option_id %>
+        <% else %>
+          <%= radio_button_tag name, choice, value == choice, id: option_id, required: question.required %>
+        <% end %>
+        <%= choice %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <% input_options = { id: "#{id}_value", class: "form-control", required: question.required,
+         disabled: unsure, aria: { labelledby: "#{id}_label", describedby: described_by },
+         data: { survey_value: true } } %>
+    <% if question.kind == :textarea %>
+      <%= text_area_tag name, value, **input_options, rows: key == "narrative" ? 5 : 3 %>
+    <% elsif question.kind == :money %>
+      <% if question.date_label %>
+        <%= label_tag "#{id}_value", "Amount ($)" %>
+        <% input_options[:aria] = { describedby: described_by } %>
+        <%= number_field_tag name, value, **input_options, min: 0, step: 0.01, inputmode: "decimal" %>
+      <% else %>
+        <% input_options[:aria] = { label: "#{question.label} (dollars)", describedby: described_by } %>
+        <div class="intake-currency-input">
+          <span aria-hidden="true">$</span>
+          <%= number_field_tag name, value, **input_options, min: 0, step: 0.01, inputmode: "decimal" %>
+        </div>
+      <% end %>
+    <% else %>
+      <%= text_field_tag name, value, **input_options, placeholder: question.placeholder %>
+    <% end %>
+    <% if question.date_label %>
+      <%= label_tag "#{id}_date", question.date_label %>
+      <%= date_field_tag "#{scope}[#{question.date_key}]", answers[question.date_key], id: "#{id}_date",
+          class: "form-control", disabled: unsure, data: { survey_value: true } %>
+    <% end %>
+    <% if question.unsure %>
+      <%= label_tag "#{id}_unsure", class: "intake-answer-option" do %>
+        <%= check_box_tag "#{scope}[#{question.unsure_key}]", "1", unsure,
+            id: "#{id}_unsure", data: { survey_unsure: true } %>
+        <%= IntakeSurvey::UNSURE %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if legal_help %>
+    <p>You can visit our <%= link_to "Resources", resources_path, target: "_blank", rel: "noopener" %> page for information about legal help, whether or not you receive housing assistance.</p>
+  <% end %>
+<% end %>

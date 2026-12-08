@@ -1,4 +1,14 @@
-<% if @intake&.BestOption == "Move Out" %>
+<% if @intake&.updated_survey? %>
+  <div class="docs-wrapper">
+    <h1>Select an Agreement</h1>
+    <%= link_to "Open Move-Out Agreement editor",
+          template_intake_path(template: MoveOutTerms::TEMPLATE, conversation_id: @pmg.ConversationID,
+                               return_to: message_path(@pmg.ConversationID)), class: "btn btn-primary" %>
+    <%= link_to "Open Pay and Stay Agreement editor",
+          template_intake_path(template: "b", conversation_id: @pmg.ConversationID,
+                               return_to: message_path(@pmg.ConversationID)), class: "btn btn-primary" %>
+  </div>
+<% elsif @intake&.BestOption == "Move Out" %>
   <div class="docs-wrapper">
     <h1>Move-Out Agreement</h1>
     <%= link_to "Open Move-Out Agreement editor",
