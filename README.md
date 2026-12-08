@@ -20,13 +20,16 @@ These technologies and libraries (except for Docker) are managed by Rails (Gems)
 
 ## Key Features
 
-- **Two-Factor Authentication** - SMS-based verification for enhanced security
 - **Bidirectional Mediation Requests** - Either party can initiate negotiations
 - **Real-Time Messaging** - ActionCable-powered chat for instant communication
 - **Three-Way Mediation** - Neutral mediators with separate communication channels
 - **Mediation Outcome Tracking** - Structured recording of case resolutions (agreement, no agreement, or no mediation) with role-based edit permissions
-- **Document Management** - PDF generation and e-signature workflows
-- **Email Notifications** - Automated alerts for all major platform events
+- **Document Management** - PDF generation, private document storage, and e-signature workflows
+- **Agreement Preview and Review** - Preview and edit agreements, suggest changes, accept or reject individual suggestions, and make counteroffers before signing. Mediator suggestions require both parties' approval
+- **Mediator Scheduling** - Availability, blocked periods, session scheduling, rescheduling, cancellation, and Zoom meeting integration
+- **Mediator Case Tools** - Case notes and time tracking
+- **Email and In-App Notifications** - Alerts for messages, agreement review/signing, sessions, mediator assignments, and case closure
+- **Feedback Surveys** - Post-mediation feedback on the mediation experience, tool usability, and mediator fairness
 - **Resources Hub** - Educational content, FAQ, and guided resource locator
 - **Admin Tools** - Mediator management, case assignment, availability tracking, and screening workflows
 
